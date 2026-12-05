@@ -21,6 +21,8 @@ vary between machines. Review every value before installing anything.
 - Looking Glass B8-rc1 on both sides of the connection
 - 128 MiB IVSHMEM over standard `/dev/shm` transport
 - Secure Boot, TPM 2.0, UEFI, SPICE, and a VirtIO-SCSI system disk
+- Windows sees 8151 MiB of RTX 5060 VRAM with `nvidia-smi` working
+- AC-powered `performance` profile: 80 W guest power ceiling, 115 W GPU maximum
 
 The complete machine inventory is in [docs/hardware.md](docs/hardware.md).
 
@@ -42,6 +44,17 @@ The NVIDIA GPU and its audio function are alone in IOMMU group 15:
 
 No ACS override is used. Passing this entire isolated group is important;
 confirm the grouping on your own host before copying the PCI examples.
+
+## RTX 5060 mobile Code 43 fix
+
+On the reference guest, Windows detected the passed GPU and accepted the signed
+NVIDIA driver but left the display device at Code 43. The working fix was to
+attach [`guest/acpi/ssdt-battery.dsl`](guest/acpi/ssdt-battery.dsl) to QEMU with
+`-acpitable` and then fully shut down and start the VM.
+
+This makes Windows enumerate `ACPI\PNP0C0A`, after which the RTX 5060 reports
+Code 0, the driver stays running, and `nvidia-smi` sees 8151 MiB of VRAM. A
+normal guest reboot is not enough after changing attached ACPI tables.
 
 ## Order of setup
 
@@ -85,6 +98,12 @@ The supplied VM currently uses direct `/dev/shm` IVSHMEM. Looking Glass
 recommends the `kvmfr` kernel module when available because it can avoid an
 extra frame copy. The direct shared-memory variant remains useful as a simpler
 base and is what is running on this laptop.
+
+The measured 80 W guest ceiling is the static power budget exposed by the
+firmware while the GPU is owned by VFIO. The higher 115 W maximum normally
+depends on HP platform/NVPCF control and Dynamic Boost, which is not currently
+exported into this VM. See the power checks in
+[docs/troubleshooting.md](docs/troubleshooting.md).
 
 See [docs/troubleshooting.md](docs/troubleshooting.md) before changing IOMMU
 grouping, firmware, VFIO binding, or shared-memory permissions.

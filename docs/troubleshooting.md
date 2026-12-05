@@ -44,9 +44,40 @@ The battery and NVIDIA display device should both be `OK`; `nvidia-smi` should
 communicate with the driver. A normal guest restart is not enough because ACPI
 tables are fixed when QEMU starts.
 
+## Mobile GPU power and Dynamic Boost
+
+Code 43 being fixed does not mean the Windows guest has the full physical laptop
+power-management platform. On the reference machine, the host reports the HP
+firmware profile and Windows reports the NVIDIA power values below:
+
+```sh
+cat /sys/firmware/acpi/platform_profile
+cat /sys/firmware/acpi/platform_profile_choices
+cat /sys/class/power_supply/ACAD/online
+```
+
+```powershell
+nvidia-smi -q -d POWER,PERFORMANCE,TEMPERATURE
+nvidia-smi --query-gpu=timestamp,utilization.gpu,power.draw,temperature.gpu,clocks.current.graphics --format=csv -l 1
+```
+
+With AC connected and the host profile set to `performance`, the measured guest
+limit is 80 W current/requested/default, while NVIDIA exposes 115 W as the
+maximum and 5 W as the minimum. That higher maximum is not a guarantee that the
+VM can use it: mobile Dynamic Boost requires the laptop's HP/NVIDIA platform
+controller path. This VM does not currently export a working `NVDA0820` NVPCF
+ACPI device, so sustained draw above the 80 W static ceiling should not be
+assumed.
+
+Set the host profile before starting the VM, then test under the same sustained
+GPU workload when comparing profiles. A high reported maximum is not evidence
+of actual power delivery. Do not flash a modified VBIOS or write arbitrary EC
+registers to raise the limit. `nvidia-smi -pl` is also not a dependable laptop
+TGP override; support varies by mobile GPU and driver.
+
 ## Black screen but the VM is running
 
-- Check the temporary SPICE / Cirrus display during boot.
+- Check SPICE output during boot and recovery.
 - Confirm the NVIDIA guest device is enabled and has a valid driver.
 - Install the same Looking Glass release on both host and guest.
 - Confirm that the IDD helper is running and no legacy host service is active.
