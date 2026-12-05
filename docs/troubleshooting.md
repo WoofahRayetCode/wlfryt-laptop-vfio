@@ -21,11 +21,28 @@ Code 43 is not caused by Looking Glass itself. Confirm:
 - the `kvm.hidden` feature is enabled;
 - the `hypervisor` CPU feature is disabled;
 - both GPU functions are passed;
+- Windows enumerates `ACPI\PNP0C0A` as an ACPI control-method battery;
 - the GPU model matches the assigned ROM if a ROM is supplied;
 - OVMF, guest NVIDIA driver, and chipset devices are compatible.
 
 Remove an unnecessary VBIOS override before adding more VM concealment flags.
 The reference VM's ROM is local and intentionally is not included.
+
+For the reference RTX 5060 mobile GPU, the remaining Code 43 cause was the
+missing guest battery. Compile `guest/acpi/ssdt-battery.dsl`, attach the AML with
+`-acpitable`, then fully shut down and start the VM. Confirm the workaround in
+Windows:
+
+```powershell
+Get-PnpDevice -PresentOnly |
+  Where-Object { $_.Class -eq 'Battery' -or $_.FriendlyName -match 'RTX 5060' }
+
+nvidia-smi
+```
+
+The battery and NVIDIA display device should both be `OK`; `nvidia-smi` should
+communicate with the driver. A normal guest restart is not enough because ACPI
+tables are fixed when QEMU starts.
 
 ## Black screen but the VM is running
 

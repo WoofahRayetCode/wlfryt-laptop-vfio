@@ -179,23 +179,24 @@
     <sound model="ich9"/>
     <audio id="1" type="spice"/>
     <video>
-      <model type="cirrus" vram="16384" heads="1" primary="yes"/>
+      <model type="none"/>
     </video>
     <hostdev mode="subsystem" type="pci" managed="yes">
       <driver name="vfio"/>
       <source>
         <address domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
       </source>
+      <alias name="ua-gpu"/>
       <!-- Remove this ROM element if the matching laptop GPU does not require it. -->
       <rom bar="on" file="/path/to/RTX5060-vbios.rom"/>
-      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0"/>
+      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0" multifunction="on"/>
     </hostdev>
     <hostdev mode="subsystem" type="pci" managed="yes">
       <driver name="vfio"/>
       <source>
         <address domain="0x0000" bus="0x01" slot="0x00" function="0x1"/>
       </source>
-      <address type="pci" domain="0x0000" bus="0x08" slot="0x00" function="0x0"/>
+      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x1"/>
     </hostdev>
     <watchdog model="itco" action="reset"/>
     <memballoon model="virtio">
@@ -212,8 +213,15 @@
     </shmem>
   </devices>
   <qemu:commandline>
-    <!-- Remove both qemu:arg elements when the optional battery table is not used. -->
+    <!-- This battery table clears mobile-GPU Code 43 on the reference RTX 5060 guest. -->
     <qemu:arg value="-acpitable"/>
     <qemu:arg value="file=/path/to/ssdt-battery.aml"/>
   </qemu:commandline>
+  <qemu:override>
+    <qemu:device alias="ua-gpu">
+      <qemu:frontend>
+        <qemu:property name="x-vga" type="bool" value="true"/>
+      </qemu:frontend>
+    </qemu:device>
+  </qemu:override>
 </domain>

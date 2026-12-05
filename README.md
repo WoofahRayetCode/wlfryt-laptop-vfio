@@ -65,7 +65,7 @@ confirm the grouping on your own host before copying the PCI examples.
 | `host/limine-entry-tool.d/vfio.conf` | AMD IOMMU and passthrough kernel arguments |
 | `host/tmpfiles.d/looking-glass.conf.example` | Optional shared-memory ownership |
 | `guest/windows-gaming.example.xml` | Sanitized libvirt definition matching the working VM |
-| `guest/acpi/ssdt-battery.dsl` | Optional virtual battery SSDT used by this VM |
+| `guest/acpi/ssdt-battery.dsl` | Virtual battery SSDT required to avoid RTX 5060 mobile Code 43 |
 | `scripts/check-vfio-host.sh` | Read-only host and IOMMU diagnostics |
 
 The repository intentionally does not contain GPU VBIOS images, firmware table

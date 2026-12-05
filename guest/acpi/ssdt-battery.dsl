@@ -1,6 +1,8 @@
-DefinitionBlock ("", "SSDT", 2, "KVM", "BATTERY", 0x00000001)
+DefinitionBlock ("", "SSDT", 1, "QEMUVM", "BATT", 0x00000001)
 {
-    Scope (\_SB)
+    External (\_SB_.PCI0, DeviceObj)
+
+    Scope (\_SB.PCI0)
     {
         Device (BAT0)
         {
@@ -12,23 +14,23 @@ DefinitionBlock ("", "SSDT", 2, "KVM", "BATTERY", 0x00000001)
                 Return (0x1F)
             }
 
-            Method (_BIF, 0, NotSerialized)
+            Method (_CIF, 0, NotSerialized)
             {
                 Return (Package (0x0D)
                 {
-                    Zero,
-                    0xC350,
-                    0xC350,
                     One,
-                    0x32C8,
-                    0x01F4,
-                    0xFA,
-                    0x64,
-                    0x64,
-                    "Virtual Battery",
-                    "0000",
+                    0x1770,
+                    0x1770,
+                    One,
+                    0x39D0,
+                    0x0258,
+                    0x012C,
+                    0x3C,
+                    0x3C,
+                    "",
+                    "",
                     "LION",
-                    "KVM"
+                    ""
                 })
             }
 
@@ -38,8 +40,8 @@ DefinitionBlock ("", "SSDT", 2, "KVM", "BATTERY", 0x00000001)
                 {
                     Zero,
                     Zero,
-                    0xC350,
-                    0x32C8
+                    0x1770,
+                    0x39D0
                 })
             }
         }

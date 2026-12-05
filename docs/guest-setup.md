@@ -19,8 +19,9 @@ Remove the VBIOS `<rom>` element unless the guest needs a host-extracted ROM.
 Do not redistribute a vendor VBIOS, and never use a ROM from a different board.
 If the passed GPU works without one, prefer the simpler layout.
 
-Remove the two optional `<qemu:arg>` ACPI lines unless the virtual battery table
-is desired. The XML can be validated before defining it:
+The reference RTX 5060 guest requires the virtual battery table to avoid
+Windows NVIDIA Code 43. Keep the two `<qemu:arg>` ACPI lines after adapting the
+AML path. The XML can be validated before defining it:
 
 ```bash
 virt-xml-validate guest/windows-gaming.example.xml domain
@@ -116,17 +117,33 @@ available. If the location differs:
 looking-glass-client -f /path/to/shared-memory-file
 ```
 
-## Optional battery table
+## Battery table for the mobile NVIDIA driver
 
-`guest/acpi/ssdt-battery.dsl` defines a synthetic control-method battery. It was
-used on the reference VM, but Looking Glass does not require it. Compile it on
-the host if desired:
+`guest/acpi/ssdt-battery.dsl` defines the synthetic control-method battery that
+the reference Windows mobile NVIDIA driver expects. The table places
+`\_SB.PCI0.BAT0` at ACPI ID `PNP0C0A` and implements `_STA`, `_CIF`, and `_BST`.
+The `_CIF` method is an observed compatibility workaround rather than a
+standards-compliant battery interface, so keep its shape unchanged when testing
+this exact RTX 5060 setup.
+
+Compile it on the host:
 
 ```bash
 cd guest/acpi
-iasl ssdt-battery.dsl
+iasl -sa ssdt-battery.dsl
 ```
 
-Update the final `qemu:arg` path in the VM definition to the resulting
-`ssdt-battery.aml`, then restart the VM. Delete both `<qemu:arg>` elements if
-this compatibility table is not wanted.
+Update the `<qemu:arg>` path in the VM definition to the resulting
+`ssdt-battery.aml`, then fully shut down and start the VM. A guest reboot alone
+does not add newly attached ACPI tables.
+
+Verify the guest sees the battery and GPU:
+
+```powershell
+Get-PnpDevice -PresentOnly |
+  Where-Object { $_.Class -eq 'Battery' -or $_.FriendlyName -match 'RTX 5060' }
+
+nvidia-smi
+```
+
+Both devices should report `Status: OK`.
