@@ -1,0 +1,3 @@
+# Replace YOUR_USER, remove the .example suffix, and install as
+# /etc/tmpfiles.d/10-looking-glass.conf only if libvirt does not grant access.
+f /dev/shm/looking-glass 0660 YOUR_USER kvm -

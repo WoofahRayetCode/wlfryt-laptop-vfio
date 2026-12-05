@@ -1,0 +1,9 @@
+*.fd
+*.iso
+*.qcow2
+*.rom
+*.aml
+*.log
+*.zip
+*.tar.gz
+*.zst
